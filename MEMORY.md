@@ -11,8 +11,9 @@
 
 ## 环境坑
 
-- [2026-12-10] 环境坑 | 本机到 api.github.com 直连被网络阻断（ECONNRESET/403），raw.githubusercontent.com 和 github.com 页面可达；本机未安装 gh CLI，推送远程仓库需用户自备凭据。
+- [2026-12-10] 环境坑 | 网络对 GitHub 时通时断（偶发 ECONNRESET/403），失败重试即可；本机未装 gh CLI，但远端仓库已建好：https://github.com/xuyongroger/openclaw-headless（公开，main 已推送）。
 - [2026-12-10] 环境坑 | 官方 `latest-browser` 是 `OPENCLAW_INSTALL_BROWSER=1`（完整版+headless shell 都装）；OpenClaw 只自动发现完整版 Chromium，headless-shell 必须显式配 `browser.profiles.shell.executablePath` + 独立 cdpPort + headless，且不能复用完整版 profile（会丢 localStorage）。
+- [2026-12-10] 环境坑 | GitHub 凭据存在 Windows 凭据管理器 `git:https://github.com`（GCM），推送/建仓用 `git credential fill` + REST API 即可完成，无需 gh CLI；GH API 偶发连接重置，重试即可。
 
 ## 结论
 
@@ -20,7 +21,7 @@
 
 ## 待办
 
-- [2026-12-10] 待办 | 等用户提供 GitHub 仓库地址后完成 git push；用户改完 NAS 配置后验证 headless-shell profile 可用。
+- [2026-12-10] 待办 | 用户改完 NAS 配置后验证 headless-shell profile 可用；首次触发 Actions 构建确认 GHCR 推送正常。
 
 ## 用户偏好
 
