@@ -42,7 +42,7 @@ git push -u origin main
 | `extra_apt_packages` | 空 | 可选，往镜像里追加 Debian 包（对应 Dockerfile 的 `OPENCLAW_IMAGE_APT_PACKAGES`） |
 | `push` | ✅ | 取消勾选则只构建验证、不推送 |
 
-构建分两段：先用 openclaw 官方 Dockerfile 构建基础镜像（`OPENCLAW_INSTALL_BROWSER=headless-shell`，只装无头壳），再叠加 `overlay/` 层——它提供固定软链 `/usr/local/bin/chrome-headless-shell`（不随 Playwright 版本目录漂移）和一个自动写入浏览器配置的 entrypoint 包装。
+构建分两段：先用 openclaw 官方 Dockerfile 构建基础镜像（`OPENCLAW_INSTALL_BROWSER=headless-shell` 只装无头壳；`OPENCLAW_EXTENSIONS=diagnostics-otel,codex` 与官方默认镜像捆绑的插件保持一致），再叠加 `overlay/` 层——它提供固定软链 `/usr/local/bin/chrome-headless-shell`（不随 Playwright 版本目录漂移）和一个自动写入浏览器配置的 entrypoint 包装。
 
 产出镜像 tag：
 

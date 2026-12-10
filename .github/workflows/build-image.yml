@@ -116,6 +116,7 @@ jobs:
             GIT_COMMIT=${{ steps.src.outputs.sha }}
             OPENCLAW_BUILD_TIMESTAMP=${{ steps.resolve.outputs.ts }}
             OPENCLAW_DOCKER_BUILD_VERSION=${{ steps.resolve.outputs.version }}
+            OPENCLAW_EXTENSIONS=diagnostics-otel,codex
             OPENCLAW_INSTALL_BROWSER=headless-shell
             OPENCLAW_IMAGE_APT_PACKAGES=${{ inputs.extra_apt_packages }}
           cache-from: type=registry,ref=${{ steps.meta.outputs.image }}:buildcache
