@@ -14,6 +14,7 @@
 
 - [2026-12-10] 环境坑 | 网络对 GitHub 时通时断（偶发 ECONNRESET/403），失败重试即可；本机未装 gh CLI，但远端仓库已建好：https://github.com/xuyongroger/openclaw-headless（公开，main 已推送）。
 - [2026-12-10] 环境坑 | 官方 `latest-browser` 是 `OPENCLAW_INSTALL_BROWSER=1`（完整版+headless shell 都装）；OpenClaw 只自动发现完整版 Chromium，headless-shell 必须显式配 `browser.profiles.shell.executablePath` + 独立 cdpPort + headless，且不能复用完整版 profile（会丢 localStorage）。
+- [2026-12-10] 环境坑 | workflow_dispatch 用文件路径 `/workflows/build-image.yml/dispatches` 返回 404，改用工作流数字 ID（当前 448468872）成功；该 ID 可在 GET /actions/workflows 里查。
 - [2026-12-10] 环境坑 | GitHub 凭据存在 Windows 凭据管理器 `git:https://github.com`（GCM），推送/建仓用 `git credential fill` + REST API 即可完成，无需 gh CLI；GH API 偶发连接重置，重试即可。
 
 ## 结论
