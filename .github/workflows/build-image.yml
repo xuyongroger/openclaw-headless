@@ -2,6 +2,8 @@ name: Build headless-shell image
 
 # 手动触发：拉取 openclaw 官方源码，构建仅含 Playwright headless-shell
 # Chromium 的 OpenClaw 网关镜像（仅 linux/amd64），推送到 GHCR。
+# 最终镜像额外带 overlay 层：固定的 /usr/local/bin/chrome-headless-shell 软链
+# + 首启自动配置 browser.profiles.shell 的 entrypoint（见 overlay/）。
 on:
   workflow_dispatch:
     inputs:
@@ -31,6 +33,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
+      - name: Checkout this repository
+        uses: actions/checkout@v4
+
       - name: Resolve OpenClaw ref and version
         id: resolve
         env:
@@ -98,20 +103,46 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build (and push) image
+      - name: Build base image (headless-shell only)
         uses: docker/build-push-action@v6
         with:
           context: openclaw-src
           file: openclaw-src/Dockerfile
           platforms: linux/amd64
-          push: ${{ inputs.push }}
-          load: ${{ !inputs.push }}
+          load: true
+          push: false
+          tags: ${{ steps.meta.outputs.image }}:build-base
           build-args: |
             GIT_COMMIT=${{ steps.src.outputs.sha }}
             OPENCLAW_BUILD_TIMESTAMP=${{ steps.resolve.outputs.ts }}
             OPENCLAW_DOCKER_BUILD_VERSION=${{ steps.resolve.outputs.version }}
             OPENCLAW_INSTALL_BROWSER=headless-shell
             OPENCLAW_IMAGE_APT_PACKAGES=${{ inputs.extra_apt_packages }}
-          tags: ${{ steps.meta.outputs.tags }}
           cache-from: type=registry,ref=${{ steps.meta.outputs.image }}:buildcache
           cache-to: type=registry,ref=${{ steps.meta.outputs.image }}:buildcache,mode=max
+
+      - name: Build overlay image (stable symlink + auto-config entrypoint)
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          set -euo pipefail
+          tagargs=()
+          while IFS= read -r t; do
+            [ -n "$t" ] || continue
+            tagargs+=(-t "$t")
+          done <<< "$TAGS"
+          docker build --build-arg BASE="$IMAGE:build-base" "${tagargs[@]}" overlay
+          docker image rm "$IMAGE:build-base" || true
+          docker image ls "$IMAGE"
+
+      - name: Push images
+        if: ${{ inputs.push }}
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          set -euo pipefail
+          while IFS= read -r t; do
+            [ -n "$t" ] || continue
+            docker push "$t"
+          done <<< "$TAGS"

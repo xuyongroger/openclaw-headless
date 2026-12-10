@@ -1,0 +1,2 @@
+# 容器内运行的 shell 脚本必须保持 LF，否则 dash 解析失败
+*.sh text eol=lf

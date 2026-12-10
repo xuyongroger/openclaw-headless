@@ -12,7 +12,7 @@
 
 ## ⚠️ 使用前必须知道的两件事
 
-1. **OpenClaw 只会自动发现完整版 Chromium**（官方文档明确说明）。headless-shell 镜像必须手动配置一个专用 managed profile：`browser.profiles.shell.executablePath` 指向无头壳二进制，单独 `cdpPort`，并保持 headless。见下文「NAS 端配置」。
+1. **OpenClaw 只会自动发现完整版 Chromium**（官方文档明确说明），headless-shell 必须显式指定 `executablePath`。本项目的镜像已内置自动处理：overlay 层把无头壳软链到固定路径 `/usr/local/bin/chrome-headless-shell`，并在容器首次启动时自动写入 `browser.profiles.shell` 配置（见下文「NAS 端配置」），正常情况下**无需任何手动配置**。
 2. **headless shell 的固有限制**：无法开有头窗口、不支持 Chrome 扩展。控制 UI 的 Browser 面板可以正常用（无头渲染快照）。如果你之后需要扩展或有头模式，改回官方 `-browser` 镜像（注意：切换浏览器发行版会丢弃浏览器 profile 的 localStorage）。
 
 ## 快速开始
@@ -42,6 +42,8 @@ git push -u origin main
 | `extra_apt_packages` | 空 | 可选，往镜像里追加 Debian 包（对应 Dockerfile 的 `OPENCLAW_IMAGE_APT_PACKAGES`） |
 | `push` | ✅ | 取消勾选则只构建验证、不推送 |
 
+构建分两段：先用 openclaw 官方 Dockerfile 构建基础镜像（`OPENCLAW_INSTALL_BROWSER=headless-shell`，只装无头壳），再叠加 `overlay/` 层——它提供固定软链 `/usr/local/bin/chrome-headless-shell`（不随 Playwright 版本目录漂移）和一个自动写入浏览器配置的 entrypoint 包装。
+
 产出镜像 tag：
 
 - `<版本号>-headless`（如 `2026.12.7-headless`）
@@ -67,48 +69,35 @@ docker compose pull openclaw-gateway openclaw-cli
 docker compose up -d openclaw-gateway
 ```
 
-### 4. NAS 端配置（headless-shell 必做）
+### 4. NAS 端配置：无需手动操作（镜像自动完成）
 
-先在容器里找到无头壳二进制路径（版本号目录会随 Playwright 更新变化）：
+镜像自带的 entrypoint 在**每次容器启动时**检查 `browser.profiles.shell.executablePath`：
 
-```bash
-docker exec openclaw-gateway find /home/node/.cache/ms-playwright \
-  -type f -name chrome-headless-shell
-# 典型输出：
-# /home/node/.cache/ms-playwright/chromium_headless_shell-XXXX/chrome-headless-shell-linux/chrome-headless-shell
-```
+- 缺失或指向不存在的路径 → 自动写入：`browser.enabled=true`、`executablePath=/usr/local/bin/chrome-headless-shell`（镜像内固定软链）、`cdpPort=18801`、`headless=true`；
+- 已正常配置 → 完全不动，你自己的修改不会被覆盖；
+- 升级镜像后 Playwright 版本目录变化也无影响，软链在每次构建时重新解析，配置里的固定路径始终有效。
 
-把该路径配到一个**专用的 headless profile**（不要复用完整版的 profile）：
+换完镜像只需确认一次性生效（重启后查看）：
 
 ```bash
-docker compose exec openclaw-cli config set browser.enabled true
-docker compose exec openclaw-cli config set browser.profiles.shell.executablePath \
-  "/home/node/.cache/ms-playwright/chromium_headless_shell-XXXX/chrome-headless-shell-linux/chrome-headless-shell"
-docker compose exec openclaw-cli config set browser.profiles.shell.cdpPort 18801
-docker compose exec openclaw-cli config set browser.profiles.shell.headless true
+docker compose logs openclaw-gateway --since 5m
+docker compose exec openclaw-cli config get browser.profiles.shell.executablePath
+# 期望输出：/usr/local/bin/chrome-headless-shell
 ```
 
-或在 `openclaw.json` 里等价配置：
+在 Control UI 里启动浏览器时选择 `shell` profile（首次使用时选一次）。
 
-```json
-{
-  "browser": {
-    "enabled": true,
-    "profiles": {
-      "shell": {
-        "executablePath": "/home/node/.cache/ms-playwright/chromium_headless_shell-XXXX/chrome-headless-shell-linux/chrome-headless-shell",
-        "cdpPort": 18801,
-        "headless": true
-      }
-    }
-  }
-}
+想改端口或自定义路径随时手动覆盖，自动配置不会夺回控制权：
+
+```bash
+docker compose exec openclaw-cli config set browser.profiles.shell.cdpPort 18802
 ```
 
-之后启动浏览器时选择 `shell` 这个 profile。升级镜像后 Playwright revision 变了的话，重新执行 `find` 并更新 `executablePath` 即可（也可以先只升级配置、再升级镜像，避免启动报错）。
+> 兜底说明：如果状态卷是完全空白的全新安装（onboarding 之前），自动配置的 `config set` 可能不生效，属正常现象——完成 onboarding 后再重启一次容器即可自动补配。
 
 ## 已知限制
 
 - 仅构建 `linux/amd64`，不支持 ARM（NAS 若是 ARM 请改用官方 `-browser` 或自行加 QEMU 多架构）。
 - headless shell 无有头模式、无扩展支持；管理浏览器默认就是 headless，日常使用无影响。
 - 浏览器与 OpenClaw 版本绑定在同一镜像内，升级 OpenClaw 请重新触发构建。
+- 镜像 entrypoint 被替换为自动配置包装（内部仍原样执行官方 `tini + docker-entrypoint.mjs`），如果你在 compose 里自定义了 `entrypoint`，自动配置会被跳过，需自行 `config set`。
