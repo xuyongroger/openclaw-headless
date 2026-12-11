@@ -87,7 +87,7 @@ jobs:
             echo "image=$image"
             echo "tags<<EOF"
             echo "$image:$VERSION-headless"
-            if [ "$MOVE_LATEST" = "true" ]; then echo "$image:latest-headless"; fi
+            if [ "$MOVE_LATEST" = "true" ]; then echo "$image:latest"; fi
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
           echo "Image: $image"

@@ -38,7 +38,7 @@ git push -u origin main
 
 | 输入 | 默认 | 说明 |
 |---|---|---|
-| `version` | `latest` | `latest` = 自动取 openclaw 最新发布版并顺带更新 `latest-headless`；也可填具体 tag（如 `v2026.12.7`）/分支/commit |
+| `version` | `latest` | `latest` = 自动取 openclaw 最新发布版并顺带更新镜像 `latest` 标签；也可填具体 tag（如 `v2026.12.7`）/分支/commit |
 | `extra_apt_packages` | 空 | 可选，往镜像里追加 Debian 包（对应 Dockerfile 的 `OPENCLAW_IMAGE_APT_PACKAGES`） |
 | `push` | ✅ | 取消勾选则只构建验证、不推送 |
 
@@ -47,7 +47,7 @@ git push -u origin main
 产出镜像 tag：
 
 - `<版本号>-headless`（如 `2026.12.7-headless`）
-- `latest-headless`（仅当 `version=latest` 时更新）
+- `latest`（仅当 `version=latest` 时更新）
 
 构建走 openclaw 官方 Dockerfile 的多阶段流程，GitHub Runner（16 GB 内存）足够；带缓存约 15–30 分钟，首次冷缓存可能需要更久。缓存存放在同仓库的 `:buildcache` 标签里，重复构建可显著加速。
 
@@ -60,7 +60,7 @@ compose 里换镜像即可，原有卷挂载保持不变（`/home/node/.openclaw
 ```yaml
 services:
   openclaw-gateway:
-    image: ghcr.io/<你的用户名>/<仓库名>:latest-headless
+    image: ghcr.io/<你的用户名>/<仓库名>:latest
     # ...其余配置不变
 ```
 
