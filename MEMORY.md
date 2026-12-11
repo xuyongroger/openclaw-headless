@@ -22,7 +22,8 @@
 ## 结论
 
 - [2026-12-10] 结论 | openclaw 官方 GHCR 实测（2026.12.7）：latest 压缩约 641 MB，latest-browser 约 1104 MB（差 ~462 MB）；用户 NAS 现有挂载（.openclaw、.config/openclaw）不会遮蔽 `/home/node/.cache/ms-playwright`，换镜像无影响。
-- [2026-12-11] 结论 | 本项目的"同步上游"= 直接用 `version=latest` 触发构建（workflow 运行时现拉 openclaw 源码，仓库本身无需同步）；#1（缺插件）、#2（2026.12.7 修复版）、#3（2026.12.8）均成功，GHCR 现有 `2026.12.8-headless` + `latest-headless`。另：Playwright 1.64.1 debian13 依赖清单自带 fonts-wqy-zenhei，无头壳中文不会豆腐块。
+- [2026-12-11] 结论 | 本项目的"同步上游"= 直接用 `version=latest` 触发构建（workflow 运行时现拉 openclaw 源码，仓库本身无需同步）；#1~#4 均成功，#5（2026.12.8 + 全局键/noSandbox 新 entrypoint）成功，GHCR 现有 `latest` = `2026.12.8-headless`（digest 52165e79），旧标签 latest-headless/2026.12.7-headless 已由用户清理。另：Playwright 1.64.1 debian13 依赖清单自带 fonts-wqy-zenhei，无头壳中文不会豆腐块。
+- [2026-12-11] 结论 | 清理 openclaw 旧配置键用官方 `config unset <path>`（如 `config unset browser.profiles`），运行中 Gateway 会自动热应用，不用手动编辑配置文件。仓库存储的 PAT 无 GHCR packages 写权限（补打标签 403），需要推包时走 Actions（其自带令牌有权限）。
 
 ## 待办
 
