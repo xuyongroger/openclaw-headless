@@ -12,7 +12,7 @@
 
 ## ⚠️ 使用前必须知道的两件事
 
-1. **OpenClaw 只会自动发现完整版 Chromium**（官方文档明确说明），headless-shell 必须显式指定 `executablePath`。本项目的镜像已内置自动处理：overlay 层把无头壳软链到固定路径 `/usr/local/bin/chrome-headless-shell`，并在容器首次启动时自动写入 `browser.profiles.shell` 配置（见下文「NAS 端配置」），正常情况下**无需任何手动配置**。
+1. **OpenClaw 只会自动发现完整版 Chromium**（官方文档明确说明），headless-shell 必须显式指定 `executablePath`。本项目的镜像已内置自动处理：overlay 层把无头壳软链到固定路径 `/usr/local/bin/chrome-headless-shell`，并在容器首次启动时自动写入**全局** `browser.executablePath`（作用于默认 profile）及配套的 `headless`/`noSandbox`（见下文「NAS 端配置」），正常情况下**无需任何手动配置，也无需在 UI 里选 profile**。
 2. **headless shell 的固有限制**：无法开有头窗口、不支持 Chrome 扩展。控制 UI 的 Browser 面板可以正常用（无头渲染快照）。如果你之后需要扩展或有头模式，改回官方 `-browser` 镜像（注意：切换浏览器发行版会丢弃浏览器 profile 的 localStorage）。
 
 ## 快速开始
@@ -71,9 +71,9 @@ docker compose up -d openclaw-gateway
 
 ### 4. NAS 端配置：无需手动操作（镜像自动完成）
 
-镜像自带的 entrypoint 在**每次容器启动时**检查 `browser.profiles.shell.executablePath`：
+镜像自带的 entrypoint 在**每次容器启动时**检查全局 `browser.executablePath`（作用于默认 profile `openclaw`，Control UI 无需选 profile）：
 
-- 缺失或指向不存在的路径 → 自动写入：`browser.enabled=true`、`executablePath=/usr/local/bin/chrome-headless-shell`（镜像内固定软链）、`cdpPort=18801`、`headless=true`；
+- 缺失或指向不存在的路径 → 自动写入：`browser.enabled=true`、`browser.executablePath=/usr/local/bin/chrome-headless-shell`（镜像内固定软链）、`browser.headless=true`、`browser.noSandbox=true`（容器内 Chromium 沙箱受 seccomp/userns 限制，不关沙箱起不来）；
 - 已正常配置 → 完全不动，你自己的修改不会被覆盖；
 - 升级镜像后 Playwright 版本目录变化也无影响，软链在每次构建时重新解析，配置里的固定路径始终有效。
 
@@ -81,16 +81,14 @@ docker compose up -d openclaw-gateway
 
 ```bash
 docker compose logs openclaw-gateway --since 5m
-docker compose exec openclaw-cli config get browser.profiles.shell.executablePath
+docker compose exec openclaw-cli config get browser.executablePath
 # 期望输出：/usr/local/bin/chrome-headless-shell
 ```
 
-在 Control UI 里启动浏览器时选择 `shell` profile（首次使用时选一次）。
-
-想改端口或自定义路径随时手动覆盖，自动配置不会夺回控制权：
+想自定义路径或其他浏览器参数随时手动覆盖，自动配置不会夺回控制权：
 
 ```bash
-docker compose exec openclaw-cli config set browser.profiles.shell.cdpPort 18802
+docker compose exec openclaw-cli config set browser.executablePath "/usr/local/bin/chrome-headless-shell"
 ```
 
 > 兜底说明：如果状态卷是完全空白的全新安装（onboarding 之前），自动配置的 `config set` 可能不生效，属正常现象——完成 onboarding 后再重启一次容器即可自动补配。
