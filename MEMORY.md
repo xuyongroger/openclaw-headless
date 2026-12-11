@@ -21,10 +21,12 @@
 ## 结论
 
 - [2026-12-10] 结论 | openclaw 官方 GHCR 实测（2026.12.7）：latest 压缩约 641 MB，latest-browser 约 1104 MB（差 ~462 MB）；用户 NAS 现有挂载（.openclaw、.config/openclaw）不会遮蔽 `/home/node/.cache/ms-playwright`，换镜像无影响。
+- [2026-12-11] 结论 | 本项目的"同步上游"= 直接用 `version=latest` 触发构建（workflow 运行时现拉 openclaw 源码，仓库本身无需同步）；#1（缺插件）、#2（2026.12.7 修复版）均成功，#3 构建 2026.12.8。另：Playwright 1.64.1 debian13 依赖清单自带 fonts-wqy-zenhei，无头壳中文不会豆腐块。
 
 ## 待办
 
-- [2026-12-10] 待办 | 用户改完 NAS 配置后验证 headless-shell profile 可用；首次触发 Actions 构建确认 GHCR 推送正常。
+- [2026-12-10] 待办 | 用户 NAS 端换镜像后验证 headless-shell profile 可用（`config get browser.profiles.shell.executablePath`）。
+- [2026-12-11] 待办 | 若用户后续要重建镜像，可顺带在 `extra_apt_packages` 填 `fonts-noto-cjk` 提升中文截图质感（已自带 fonts-wqy-zenhei 兜底，非必须）。
 
 ## 用户偏好
 
