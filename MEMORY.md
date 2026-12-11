@@ -27,7 +27,7 @@
 
 ## 待办
 
-- [2026-12-10] 待办 | 用户 NAS 端换镜像后验证 headless-shell profile 可用（`config get browser.profiles.shell.executablePath`）。
+- [2026-12-11] 待办 | NAS 端 RUN#5 镜像验收通过（executablePath/noSandbox 均由 entrypoint 自动写入，旧 browser.profiles 已 unset，需 restart gateway 落地）；剩用户在 Control UI 实际用浏览器（如网页截图）做最终实测。
 - [2026-12-11] 待办 | 若用户后续要重建镜像，可顺带在 `extra_apt_packages` 填 `fonts-noto-cjk` 提升中文截图质感（已自带 fonts-wqy-zenhei 兜底，非必须）。
 
 ## 用户偏好
