@@ -13,6 +13,7 @@
 
 ## 环境坑
 
+- [2026-12-13] 环境坑 | RUN#7（2026.12.10）失败非源码问题：构建全跑完，最后 buildx 向 GHCR PUT layer blob 网络中断（error writing layer blob）。处理=直接重新 dispatch，缓存全热很快；判断方法：job steps 里失败步骤是 "Build base image" 且日志末尾是 blobs/upload PUT 报错。另：runs/jobs API 输出大时 PowerShell 控制台打印异常，落盘 JSON 再 read 更稳（字段是 jobs 不是 workflow_jobs）。
 - [2026-12-10] 环境坑 | 网络对 GitHub 时通时断（偶发 ECONNRESET/403），失败重试即可；本机未装 gh CLI，但远端仓库已建好：https://github.com/xuyongroger/openclaw-headless（公开，main 已推送）。
 - [2026-12-10] 环境坑 | 官方 `latest-browser` 是 `OPENCLAW_INSTALL_BROWSER=1`（完整版+headless shell 都装）；OpenClaw 只自动发现完整版 Chromium，headless-shell 必须显式配 `browser.profiles.shell.executablePath` + 独立 cdpPort + headless，且不能复用完整版 profile（会丢 localStorage）。
 - [2026-12-10] 环境坑 | 官方镜像构建还传了 `OPENCLAW_EXTENSIONS=diagnostics-otel,codex`（Dockerfile 默认值是空，漏传会静默少插件、体积还不异常）；已补进 workflow。首build（缺插件版）大小 640MB 恰与官方 latest 相同，插件缺失就是这样被体积巧合掩盖的。
