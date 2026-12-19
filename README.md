@@ -77,6 +77,8 @@ docker compose up -d openclaw-gateway
 - 已正常配置 → 完全不动，你自己的修改不会被覆盖；
 - 升级镜像后 Playwright 版本目录变化也无影响，软链在每次构建时重新解析，配置里的固定路径始终有效。
 
+同规格还有一个 **SSH 恢复配置自举**：若容器内 `/home/node/.openclaw/secrets/` 下存在 `instabox_ssh_config` 与 `instabox_known_hosts`，且 `~/.ssh/config` 尚不存在，首次启动会自动复制到 `~/.ssh/config`、`~/.ssh/known_hosts` 并设置 700/600 权限（已存在则不覆盖，失败仅告警不阻断启动），SSH 恢复类命令开箱即用。
+
 换完镜像只需确认一次性生效（重启后查看）：
 
 ```bash
