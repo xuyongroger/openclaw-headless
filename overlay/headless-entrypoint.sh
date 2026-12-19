@@ -10,9 +10,9 @@
 # - browser.noSandbox=true 必须写：容器 seccomp/无 userns 环境下
 #   Chromium 沙箱起不来，缺这个参数浏览器必崩。
 # - headless 显式置 true：无头壳没有有头模式。
-# - SSH 恢复配置（instabox）：首次启动时若 ~/.ssh/config 缺失且 secrets 已
-#   挂载，则复制 instabox_ssh_config/instabox_known_hosts 进 ~/.ssh 并收紧
-#   权限，SSH 恢复命令开箱即用；已存在则不覆盖，失败只告警不阻断启动。
+# - SSH 恢复配置（instabox）：每次启动若 secrets 已挂载，则强制同步
+#   instabox_ssh_config/instabox_known_hosts 进 ~/.ssh 并收紧权限，正本
+#   为权威、副本自愈；失败只告警不阻断启动。
 SHELL_BIN=/usr/local/bin/chrome-headless-shell
 APP=/app/openclaw.mjs
 
@@ -32,15 +32,17 @@ if [ -x "$SHELL_BIN" ]; then
   fi
 fi
 
-# SSH 恢复配置自举（instabox）：与上面浏览器配置同规格——只在缺失时写入，
-# 不覆盖已有内容；未挂载 secrets 的机器直接跳过，失败不阻断 Gateway 启动。
+# SSH 恢复配置自举（instabox）：secrets 卷中的正本永远是权威——每次启动
+# 强制同步（cp -f，幂等覆盖），运行时副本被改坏重启即自愈；未挂载 secrets
+# 的机器直接跳过，失败只告警不阻断 Gateway 启动。配套纪律：只改 secrets
+# 正本，不要手改 ~/.ssh 下的副本（改了也会在下次重启被覆盖回去）。
 SSH_SECRETS=/home/node/.openclaw/secrets
-if [ ! -f "$HOME/.ssh/config" ] && [ -f "$SSH_SECRETS/instabox_ssh_config" ] && [ -f "$SSH_SECRETS/instabox_known_hosts" ]; then
+if [ -f "$SSH_SECRETS/instabox_ssh_config" ] && [ -f "$SSH_SECRETS/instabox_known_hosts" ]; then
   mkdir -p "$HOME/.ssh" \
-    && cp "$SSH_SECRETS/instabox_ssh_config" "$HOME/.ssh/config" \
-    && cp "$SSH_SECRETS/instabox_known_hosts" "$HOME/.ssh/known_hosts" \
+    && cp -f "$SSH_SECRETS/instabox_ssh_config" "$HOME/.ssh/config" \
+    && cp -f "$SSH_SECRETS/instabox_known_hosts" "$HOME/.ssh/known_hosts" \
     && chmod 700 "$HOME/.ssh" && chmod 600 "$HOME/.ssh/"* \
-    || echo "headless-entrypoint: ssh config bootstrap failed (continuing)" >&2
+    || echo "headless-entrypoint: ssh config sync failed (continuing)" >&2
 fi
 
 exec tini -s -- node /app/docker-entrypoint.mjs "$@"
