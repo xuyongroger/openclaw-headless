@@ -7,7 +7,7 @@
 ## 决策
 
 - [2026-12-10] 决策 | 项目目标：自建仅含 Playwright headless-shell Chromium 的 OpenClaw 网关镜像（仅 linux/amd64），GitHub Actions workflow_dispatch 手动触发，推送 GHCR；workflow 在 `.github/workflows/build-image.yml`，核心是拉 openclaw 源码后用官方 Dockerfile 传 `OPENCLAW_INSTALL_BROWSER=headless-shell` 构建。
-- [2026-12-19] 决策 | entrypoint 追加 SSH 自举（用户按 NAS 侧 agent 建议，当日三版定稿）：**每次启动强制同步**（`cp -f`）`/secrets/instabox_ssh_config`+`instabox_known_hosts`（权威正本，独立挂载）→ `~/.ssh/config`/`known_hosts` 并 chmod 700/600；运行时副本被改坏重启自愈；未挂载 `/secrets` 跳过、失败仅告警不阻断；纪律=只改正本不手改副本（commits be61d56→8faf366→本次）。
+- [2026-12-19] 决策 | SSH 自举段当日引入又当日移除：曾按 NAS 侧 agent 建议在 entrypoint 加强制同步 instabox SSH 配置（/secrets 正本→~/.ssh），后因上游代码优化不再需要，已从 entrypoint/README 完全删除；当前 entrypoint 仅做浏览器配置自动写入。
 - [2026-12-10] 决策 | 用户 NAS 网关跑在 x86-64 Docker，本地电脑用 Control UI 连管理；镜像名默认 `ghcr.io/<owner>/<repo>`，tag 规则 `<版本>-headless` + 滚动标签 `latest`（2026-12-11 起由 `latest-headless` 改为 `latest`，用户 compose 已同步），registry 缓存放 `:buildcache` 标签（mode=max）。
 - [2026-12-10] 决策 | executablePath 自动化：两段式构建，基础镜像（buildx load 本地）后叠 `overlay/Dockerfile`——构建时软链 headless-shell 到固定路径 `/usr/local/bin/chrome-headless-shell`；`headless-entrypoint.sh` 在 Gateway 启动前检查后 config set，已有配置不覆盖。overlay 构建用 `docker build`（buildx docker-container 驱动看不到本地镜像）。
 - [2026-12-11] 决策 | 自动配置改用**全局键**（用户实测纠正）：`browser.executablePath`（默认 profile "openclaw" 直接生效，UI 无需选 profile；`profiles.shell` 方案没人选就没用）+ `browser.headless=true` + `browser.noSandbox=true`（必写，容器 seccomp/userns 限制下不关沙箱浏览器必崩）+ `browser.enabled=true`。官方文档证实全局 executablePath 覆盖自动发现、noSandbox 是 browser 顶层键。
