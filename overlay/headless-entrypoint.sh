@@ -32,11 +32,11 @@ if [ -x "$SHELL_BIN" ]; then
   fi
 fi
 
-# SSH 恢复配置自举（instabox）：secrets 卷中的正本永远是权威——每次启动
-# 强制同步（cp -f，幂等覆盖），运行时副本被改坏重启即自愈；未挂载 secrets
-# 的机器直接跳过，失败只告警不阻断 Gateway 启动。配套纪律：只改 secrets
+# SSH 恢复配置自举（instabox）：/secrets 卷中的正本永远是权威——每次启动
+# 强制同步（cp -f，幂等覆盖），运行时副本被改坏重启即自愈；未挂载 /secrets
+# 的机器直接跳过，失败只告警不阻断 Gateway 启动。配套纪律：只改 /secrets
 # 正本，不要手改 ~/.ssh 下的副本（改了也会在下次重启被覆盖回去）。
-SSH_SECRETS=/home/node/.openclaw/secrets
+SSH_SECRETS=/secrets
 if [ -f "$SSH_SECRETS/instabox_ssh_config" ] && [ -f "$SSH_SECRETS/instabox_known_hosts" ]; then
   mkdir -p "$HOME/.ssh" \
     && cp -f "$SSH_SECRETS/instabox_ssh_config" "$HOME/.ssh/config" \
